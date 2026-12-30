@@ -1,5 +1,8 @@
 # Rick Dangerous · Amiga 500
 
+1) **RTFD**
+2) [cliquez ici pour jouer à Rick Dangerous](https://gouttebroze.github.io/rick-dangerous-amiga500/) 
+
 ## Présentation de ce jeu culte, où le joueur incarne un **chasseur de nazis** nommé **Rick Dangerous**
 
 **Rick Dangerous** est un jeu vidéo développé par **Core Design** et édité par **Rainbird Software** en **1989**. 
