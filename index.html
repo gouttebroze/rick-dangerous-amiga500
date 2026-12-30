@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111827" />
+    <meta name="description" content="Rick Dangerous — une aventure de plateforme originale inspirée de l’Amiga 500, avec quatre régions." />
+    <title>Rick Dangerous · Amiga 500</title>
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="game-header">
+        <div>
+          <p class="eyebrow">AMIGA 500 · 1989</p>
+          <h1>RICK DANGEROUS</h1>
+        </div>
+        <p class="header-note">Quatre régions. Une mission.</p>
+      </header>
+
+      <section class="hud" aria-label="Informations de jeu">
+        <div><span>Niveau</span><strong id="hud-level">South America</strong></div>
+        <div><span>Diamants</span><strong id="hud-gems">0 / 0</strong></div>
+        <div><span>Score</span><strong id="hud-score">0</strong></div>
+        <div><span>Vies</span><strong id="hud-lives">3</strong></div>
+      </section>
+
+      <div class="canvas-wrap">
+        <canvas id="game-canvas" width="960" height="576" tabindex="0" aria-label="Jeu de plateforme Rick Dangerous"></canvas>
+        <div id="overlay" class="overlay">
+          <div class="overlay-card">
+            <p class="eyebrow">MISSION CRITIQUE</p>
+            <h2 id="overlay-title">RICK DANGEROUS</h2>
+            <p id="overlay-text">Choisis une région ou commence l’aventure.</p>
+            <div id="level-select" class="level-select" aria-label="Choix des niveaux"></div>
+            <div class="overlay-actions">
+              <button id="overlay-primary" type="button">Commencer l’aventure</button>
+              <button id="overlay-secondary" type="button" class="secondary">Choisir un niveau</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="control-bar">
+        <div class="desktop-controls">
+          <button id="pause-button" type="button" class="secondary">Pause</button>
+          <button id="restart-button" type="button" class="secondary">Recommencer</button>
+          <button id="menu-button" type="button" class="secondary">Niveaux</button>
+        </div>
+        <div class="touch-controls" aria-label="Commandes tactiles">
+          <button type="button" data-input="left" aria-label="Aller à gauche">←</button>
+          <button type="button" data-input="right" aria-label="Aller à droite">→</button>
+          <button type="button" data-input="jump" class="jump" aria-label="Sauter">SAUT</button>
+        </div>
+      </div>
+      <p class="help">Flèches ou WASD pour marcher · Espace pour sauter · P pour pause · R pour recommencer</p>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

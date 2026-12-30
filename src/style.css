@@ -1,0 +1,69 @@
+:root {
+  color: #f4f0df;
+  background: #0d1220;
+  font-family: "Courier New", Courier, monospace;
+  font-synthesis: none;
+  --gold: #f4c95d;
+  --orange: #e76f51;
+  --panel: #172238;
+  --line: #40516b;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-width: 320px; min-height: 100vh; background: radial-gradient(circle at top, #253554 0, #0d1220 62%); }
+button { font: inherit; cursor: pointer; }
+button:focus-visible, canvas:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+
+.game-shell { width: min(1100px, 100%); margin: 0 auto; padding: 24px 18px 30px; }
+.game-header { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.eyebrow { margin: 0 0 6px; color: var(--gold); font-size: 0.72rem; font-weight: bold; letter-spacing: 0.18em; }
+h1 { margin: 0; color: var(--gold); font-size: clamp(1.8rem, 5vw, 3.4rem); line-height: 0.95; letter-spacing: 0.04em; text-shadow: 4px 4px 0 #7b3f2c; }
+h2 { margin: 0 0 12px; color: var(--gold); font-size: clamp(1.35rem, 4vw, 2.2rem); }
+.header-note { margin: 0; color: #b7c3d9; font-size: 0.82rem; }
+
+.hud { display: grid; grid-template-columns: 2fr 1fr 1fr 0.7fr; gap: 1px; margin-bottom: 12px; border: 2px solid var(--line); background: var(--line); }
+.hud > div { display: flex; flex-direction: column; gap: 5px; padding: 10px 12px; background: var(--panel); }
+.hud span { color: #9eacc3; font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.12em; }
+.hud strong { color: #fff7d6; font-size: 0.95rem; }
+
+.canvas-wrap { position: relative; overflow: hidden; border: 3px solid #53647c; background: #111827; box-shadow: 0 12px 35px #0008; }
+canvas { display: block; width: 100%; height: auto; aspect-ratio: 5 / 3; image-rendering: pixelated; background: #111827; }
+.overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px; background: #080d19b8; }
+.overlay-card { width: min(620px, 100%); max-height: 100%; overflow: auto; padding: clamp(18px, 4vw, 34px); border: 2px solid var(--gold); background: #141e31f5; box-shadow: 8px 8px 0 #0006; text-align: center; }
+.overlay-card > p:not(.eyebrow) { color: #c6d0df; line-height: 1.5; }
+.level-select { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 20px 0; }
+.level-button, .overlay-actions button, .control-bar button { border: 2px solid var(--line); border-radius: 0; padding: 10px 12px; color: #f4f0df; background: #263652; font-weight: bold; }
+.level-button:hover, .level-button:focus-visible { border-color: var(--gold); color: var(--gold); }
+.overlay-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.overlay-actions button, .control-bar button { border-color: var(--gold); color: #172238; background: var(--gold); }
+.overlay-actions button.secondary, .control-bar button.secondary { border-color: var(--line); color: #f4f0df; background: #263652; }
+.overlay-actions button:hover, .control-bar button:hover { filter: brightness(1.15); }
+
+.control-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+.desktop-controls, .touch-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.control-bar button { min-width: 48px; padding: 9px 12px; }
+.touch-controls .jump { min-width: 74px; }
+.help { margin: 14px 0 0; color: #9eacc3; font-size: 0.72rem; line-height: 1.5; text-align: center; }
+
+@media (max-width: 650px) {
+  .game-shell { padding: 14px 10px 22px; }
+  .game-header { align-items: start; flex-direction: column; gap: 8px; }
+  .header-note { display: none; }
+  .hud { grid-template-columns: 1.5fr 1fr 1fr; }
+  .hud > div { padding: 8px; }
+  .hud > div:last-child { grid-column: 3; }
+  .hud strong { font-size: 0.78rem; }
+  .overlay { padding: 10px; }
+  .overlay-card { padding: 16px 12px; }
+  .level-select { grid-template-columns: 1fr; gap: 6px; margin: 12px 0; }
+  .level-button { padding: 7px; font-size: 0.78rem; }
+  .overlay-actions { gap: 6px; }
+  .overlay-actions button { padding: 8px; font-size: 0.78rem; }
+  .control-bar { align-items: flex-start; flex-direction: column; }
+  .touch-controls { width: 100%; justify-content: space-between; }
+  .touch-controls button { flex: 1; min-height: 48px; font-size: 1.2rem; }
+  .touch-controls .jump { flex: 1.5; font-size: 0.85rem; }
+  .desktop-controls { width: 100%; }
+  .desktop-controls button { flex: 1; font-size: 0.75rem; }
+}

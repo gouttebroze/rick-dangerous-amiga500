@@ -1,0 +1,5 @@
+services:
+  rick-dangerous:
+    build: .
+    ports:
+      - "8080:80"
