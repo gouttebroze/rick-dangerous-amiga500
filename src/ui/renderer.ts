@@ -1,6 +1,7 @@
 import {
   ENEMY_HEIGHT,
   ENEMY_WIDTH,
+  PLAYER_HEIGHT,
   PLAYER_WIDTH,
   type GameState,
   type LevelDefinition,
@@ -12,34 +13,113 @@ export const VIEW_WIDTH = 960;
 export const VIEW_HEIGHT = 576;
 
 interface Palette {
-  skyTop: string;
-  skyBottom: string;
-  ground: string;
-  groundDark: string;
-  groundLight: string;
-  platform: string;
-  accent: string;
+  tile: string;
+  tileDark: string;
+  tileLight: string;
+  tileInset: string;
+  brick: string;
+  brickDark: string;
+  brickLight: string;
+  metal: string;
+  metalDark: string;
+  ladder: string;
   hazard: string;
 }
 
 const PALETTES: Record<Theme, Palette> = {
   amazon: {
-    skyTop: '#69b9d1', skyBottom: '#d6e6a0', ground: '#527a3c', groundDark: '#2e4928',
-    groundLight: '#83a84e', platform: '#8b6740', accent: '#f4d35e', hazard: '#3b9c78',
+    tile: '#075ea8', tileDark: '#062b52', tileLight: '#1688d0', tileInset: '#071522',
+    brick: '#292b2d', brickDark: '#101214', brickLight: '#45484a', metal: '#a7a7a7',
+    metalDark: '#4c5055', ladder: '#2b6f9e', hazard: '#e66b32',
   },
   egypt: {
-    skyTop: '#c56f4e', skyBottom: '#f2c879', ground: '#b98545', groundDark: '#71502f',
-    groundLight: '#e0b66c', platform: '#9b6b3e', accent: '#ffe08a', hazard: '#d95d39',
+    tile: '#a85b08', tileDark: '#4b2608', tileLight: '#e2a52e', tileInset: '#2b1608',
+    brick: '#3a2414', brickDark: '#160e08', brickLight: '#68411d', metal: '#d39a32',
+    metalDark: '#6e431c', ladder: '#d58b22', hazard: '#e66b32',
   },
   castle: {
-    skyTop: '#171b35', skyBottom: '#4b4965', ground: '#515363', groundDark: '#292b3a',
-    groundLight: '#85849a', platform: '#6c5260', accent: '#d6b46a', hazard: '#b84b62',
+    tile: '#4c5260', tileDark: '#20242d', tileLight: '#8b929e', tileInset: '#11151c',
+    brick: '#292b31', brickDark: '#111217', brickLight: '#45464e', metal: '#a4a8b0',
+    metalDark: '#4c505a', ladder: '#657386', hazard: '#c44b62',
   },
   missile: {
-    skyTop: '#101a35', skyBottom: '#28364e', ground: '#46566a', groundDark: '#202c3d',
-    groundLight: '#728499', platform: '#536477', accent: '#ef6461', hazard: '#ef6461',
+    tile: '#075a91', tileDark: '#062b4b', tileLight: '#1685b8', tileInset: '#071522',
+    brick: '#252c36', brickDark: '#0e131b', brickLight: '#3e4856', metal: '#96a2ad',
+    metalDark: '#414c59', ladder: '#2b6f9e', hazard: '#ef6461',
   },
 };
+
+const RICK_PALETTE: Record<string, string> = {
+  H: '#7a3e12', h: '#3c220f', O: '#d88a28', S: '#f2b48c', s: '#c87558',
+  R: '#b84b24', r: '#6e2c1c', P: '#53616b', p: '#28343e', B: '#151a20',
+  E: '#111111', W: '#f4e6d0', G: '#a7b0b5',
+};
+
+// 12 × 18 pixels, enlarged by two for the Canvas. The wide hat and gray trousers
+// follow the character visible in the supplied Amiga screenshots.
+const RICK_SPRITE = [
+  '....HHHH....',
+  '...HHHHHH...',
+  '..HHHHHHHH..',
+  '.HHHHHHHHHH.',
+  '...SSSSSS...',
+  '..SSESSSSS..',
+  '..SSSSSSSS..',
+  '...SSSSSS...',
+  '..RRRRRRRR..',
+  '.RRRRRRRRRR.',
+  '.RRrRRRRrRR.',
+  '..RRRRRRRR..',
+  '..PPPPPPPP..',
+  '.PPP....PPP.',
+  '.PP......PP.',
+  'BB........BB',
+  'BB........BB',
+  '............',
+];
+
+const ENEMY_SPRITE = [
+  '...HHHH...',
+  '..HHHHHH..',
+  '.HHSSSSHH.',
+  '.HSSESSSH.',
+  '..SSSSSS..',
+  '...SSSS...',
+  '..BBBBBB..',
+  '.BBBBBBBB.',
+  '.B.BBBB.B.',
+  '...B..B...',
+  '..BB..BB..',
+  '.BB....BB.',
+];
+
+const RICK_SCALE = 3;
+const ENEMY_SCALE = 4;
+
+function drawPixelSprite(
+  context: CanvasRenderingContext2D,
+  sprite: string[],
+  palette: Record<string, string>,
+  x: number,
+  y: number,
+  scale: number,
+): void {
+  for (let row = 0; row < sprite.length; row += 1) {
+    for (let column = 0; column < sprite[row].length; column += 1) {
+      const pixel = sprite[row][column];
+      if (pixel === '.') continue;
+      context.fillStyle = palette[pixel] ?? '#ff00ff';
+      context.fillRect(x + column * scale, y + row * scale, scale, scale);
+    }
+  }
+}
+
+function enemyPalette(theme: Theme): Record<string, string> {
+  if (theme === 'egypt') return { H: '#8b5a9e', S: '#efb18a', E: '#111111', B: '#5b3b24' };
+  if (theme === 'castle') return { H: '#9aa0aa', S: '#efb18a', E: '#111111', B: '#4c505a' };
+  if (theme === 'missile') return { H: '#c44b45', S: '#efb18a', E: '#111111', B: '#596572' };
+  return { H: '#3e7d32', S: '#efb18a', E: '#111111', B: '#5b3b24' };
+}
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(value, max));
@@ -62,13 +142,13 @@ export class Renderer {
     this.drawBackground(level.theme, cameraX);
     this.context.save();
     this.context.translate(-cameraX, 0);
+    this.drawLadders(level);
     this.drawTiles(level, cameraX);
     this.drawExit(level, state.remainingGems.length === 0);
     this.drawGems(state);
     this.drawEnemies(state);
     this.drawPlayer(state);
     this.context.restore();
-    this.drawVignette();
   }
 
   private cameraX(state: GameState, level: LevelDefinition): number {
@@ -78,131 +158,71 @@ export class Renderer {
 
   private drawBackground(theme: Theme, cameraX: number): void {
     const palette = PALETTES[theme];
-    const gradient = this.context.createLinearGradient(0, 0, 0, VIEW_HEIGHT);
-    gradient.addColorStop(0, palette.skyTop);
-    gradient.addColorStop(1, palette.skyBottom);
-    this.context.fillStyle = gradient;
+    this.context.fillStyle = '#000000';
     this.context.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
-
-    if (theme === 'amazon') this.drawAmazonBackground(cameraX, palette);
-    if (theme === 'egypt') this.drawEgyptBackground(cameraX, palette);
-    if (theme === 'castle') this.drawCastleBackground(cameraX, palette);
-    if (theme === 'missile') this.drawMissileBackground(cameraX, palette);
+    this.drawBrickWall(palette, cameraX);
+    this.drawPillars(palette, cameraX);
   }
 
-  private drawAmazonBackground(cameraX: number, palette: Palette): void {
-    this.context.fillStyle = '#ffe680';
-    this.context.beginPath();
-    this.context.arc(790, 92, 42, 0, Math.PI * 2);
-    this.context.fill();
-    this.drawHills('#6c9b68', 300, 55, 0.12, cameraX);
-    this.drawHills('#4d7c50', 390, 75, 0.25, cameraX);
-    for (let index = 0; index < 12; index += 1) {
-      const x = ((index * 173 - cameraX * 0.35) % 1200 + 1200) % 1200 - 120;
-      const y = 365 + (index % 3) * 28;
-      this.context.fillStyle = '#4b3828';
-      this.context.fillRect(x, y, 12, 115);
-      this.context.fillStyle = index % 2 ? '#2f6a43' : '#3d7d49';
-      this.context.beginPath();
-      this.context.arc(x + 6, y - 8, 42 + (index % 2) * 8, 0, Math.PI * 2);
-      this.context.fill();
+  private drawBrickWall(palette: Palette, cameraX: number): void {
+    const brickWidth = 64;
+    const brickHeight = 16;
+    const offset = -((cameraX * 0.35) % brickWidth);
+    for (let row = 0; row < VIEW_HEIGHT / brickHeight; row += 1) {
+      const y = row * brickHeight;
+      const shift = offset + (row % 2 ? brickWidth / 2 : 0);
+      for (let x = shift - brickWidth; x < VIEW_WIDTH + brickWidth; x += brickWidth) {
+        this.context.fillStyle = row % 3 === 0 ? palette.brickLight : palette.brick;
+        this.context.fillRect(x, y, brickWidth - 2, brickHeight - 2);
+        this.context.fillStyle = palette.brickDark;
+        this.context.fillRect(x, y + brickHeight - 3, brickWidth, 3);
+        this.context.fillRect(x + brickWidth - 2, y, 2, brickHeight);
+        this.context.fillStyle = '#555555';
+        this.context.globalAlpha = 0.18;
+        this.context.fillRect(x + 3, y + 2, brickWidth - 10, 2);
+        this.context.globalAlpha = 1;
+      }
     }
-    this.context.fillStyle = palette.groundDark;
-    this.context.fillRect(0, 500, VIEW_WIDTH, 76);
   }
 
-  private drawEgyptBackground(cameraX: number, palette: Palette): void {
-    this.context.fillStyle = '#ffe0a3';
-    this.context.beginPath();
-    this.context.arc(780, 100, 48, 0, Math.PI * 2);
-    this.context.fill();
-    this.drawPyramid(170 - cameraX * 0.12, 390, 250, 190, '#b47845');
-    this.drawPyramid(570 - cameraX * 0.18, 420, 310, 230, '#c58b50');
-    this.drawPyramid(940 - cameraX * 0.1, 405, 220, 170, '#a96b40');
-    this.context.fillStyle = '#d9a45c';
-    this.context.beginPath();
-    this.context.moveTo(0, 480);
-    for (let x = 0; x <= VIEW_WIDTH; x += 80) {
-      this.context.lineTo(x, 450 + Math.sin((x + cameraX * 0.2) * 0.012) * 35);
+  private drawPillars(palette: Palette, cameraX: number): void {
+    for (let worldX = 160; worldX < 4000; worldX += 384) {
+      const x = worldX - cameraX;
+      if (x < -64 || x > VIEW_WIDTH) continue;
+      this.context.fillStyle = palette.metalDark;
+      this.context.fillRect(x, 64, 48, VIEW_HEIGHT - 64);
+      this.context.fillStyle = palette.metal;
+      this.context.fillRect(x + 6, 64, 30, VIEW_HEIGHT - 64);
+      this.context.fillStyle = '#d0d0d0';
+      this.context.fillRect(x + 10, 64, 5, VIEW_HEIGHT - 64);
+      this.context.fillStyle = palette.metalDark;
+      this.context.fillRect(x + 35, 64, 7, VIEW_HEIGHT - 64);
     }
-    this.context.lineTo(VIEW_WIDTH, VIEW_HEIGHT);
-    this.context.lineTo(0, VIEW_HEIGHT);
-    this.context.fill();
-    this.context.fillStyle = palette.groundDark;
-    this.context.fillRect(0, 530, VIEW_WIDTH, 46);
   }
 
-  private drawCastleBackground(cameraX: number, palette: Palette): void {
-    this.context.fillStyle = '#d9d4b0';
-    this.context.beginPath();
-    this.context.arc(790, 92, 38, 0, Math.PI * 2);
-    this.context.fill();
-    this.drawHills('#292d46', 355, 90, 0.16, cameraX);
-    for (let index = 0; index < 7; index += 1) {
-      const x = index * 190 - ((cameraX * 0.25) % 190) - 100;
-      const height = 150 + (index % 3) * 45;
-      this.context.fillStyle = index % 2 ? '#252839' : '#303247';
-      this.context.fillRect(x, 440 - height, 110, height + 100);
-      this.context.fillRect(x - 18, 400 - height, 34, 140);
-      this.context.fillRect(x + 94, 380 - height, 34, 160);
-      this.context.fillStyle = palette.accent;
-      this.context.fillRect(x + 42, 440 - height + 35, 14, 24);
+  private drawLadders(level: LevelDefinition): void {
+    const palette = PALETTES[level.theme];
+    for (let x = 3; x < level.width - 1; x += 7) {
+      let platformY = -1;
+      for (let y = 5; y < 15; y += 1) {
+        if (level.tiles[y][x] === '=') {
+          platformY = y;
+          break;
+        }
+      }
+      if (platformY < 0) continue;
+      for (let y = platformY + 1; y < 15; y += 1) {
+        if (level.tiles[y][x] !== ' ' || level.tiles[y][x + 1] !== ' ') continue;
+        this.drawLadder(x * TILE_SIZE + 8, y * TILE_SIZE, palette.ladder);
+      }
     }
-    this.context.fillStyle = '#171a29';
-    this.context.fillRect(0, 520, VIEW_WIDTH, 56);
   }
 
-  private drawMissileBackground(cameraX: number, palette: Palette): void {
-    this.context.fillStyle = '#d5e6ff';
-    for (let index = 0; index < 45; index += 1) {
-      const x = (index * 97 - cameraX * 0.08) % VIEW_WIDTH;
-      const y = 35 + (index * 53) % 280;
-      this.context.fillRect(x < 0 ? x + VIEW_WIDTH : x, y, index % 4 === 0 ? 3 : 2, 2);
-    }
-    for (let index = 0; index < 8; index += 1) {
-      const x = index * 155 - ((cameraX * 0.2) % 155) - 80;
-      const height = 100 + (index % 4) * 45;
-      this.context.fillStyle = index % 2 ? '#1c2a40' : '#223149';
-      this.context.fillRect(x, 480 - height, 120, height + 96);
-      this.context.fillStyle = palette.accent;
-      this.context.fillRect(x + 18, 480 - height + 18, 8, 8);
-      this.context.fillRect(x + 88, 480 - height + 18, 8, 8);
-    }
-    this.context.fillStyle = '#111b2c';
-    this.context.fillRect(0, 530, VIEW_WIDTH, 46);
-  }
-
-  private drawHills(color: string, baseY: number, amplitude: number, speed: number, cameraX: number): void {
+  private drawLadder(x: number, y: number, color: string): void {
     this.context.fillStyle = color;
-    this.context.beginPath();
-    this.context.moveTo(0, VIEW_HEIGHT);
-    for (let x = 0; x <= VIEW_WIDTH; x += 40) {
-      const y = baseY + Math.sin((x + cameraX * speed) * 0.009) * amplitude;
-      this.context.lineTo(x, y);
-    }
-    this.context.lineTo(VIEW_WIDTH, VIEW_HEIGHT);
-    this.context.closePath();
-    this.context.fill();
-  }
-
-  private drawPyramid(x: number, baseY: number, width: number, height: number, color: string): void {
-    this.context.fillStyle = color;
-    this.context.beginPath();
-    this.context.moveTo(x, baseY);
-    this.context.lineTo(x + width / 2, baseY - height);
-    this.context.lineTo(x + width, baseY);
-    this.context.closePath();
-    this.context.fill();
-    this.context.strokeStyle = '#8e5b38';
-    this.context.lineWidth = 3;
-    for (let line = 1; line < 6; line += 1) {
-      const y = baseY - (height * line) / 6;
-      const half = (width / 2) * (line / 6);
-      this.context.beginPath();
-      this.context.moveTo(x + width / 2 - half, y);
-      this.context.lineTo(x + width / 2 + half, y);
-      this.context.stroke();
-    }
+    this.context.fillRect(x, y, 2, TILE_SIZE);
+    this.context.fillRect(x + 14, y, 2, TILE_SIZE);
+    for (let rung = 5; rung < TILE_SIZE; rung += 8) this.context.fillRect(x, y + rung, 16, 2);
   }
 
   private drawTiles(level: LevelDefinition, cameraX: number): void {
@@ -212,37 +232,74 @@ export class Renderer {
       for (let x = first; x <= last; x += 1) {
         const tile = level.tiles[y][x] as ' ' | '#' | '=' | '^' | '~';
         if (tile === ' ') continue;
-        if (tile === '#' || tile === '=') this.drawSolidTile(level.theme, x, y, tile === '=');
+        if (tile === '#') this.drawBlock(level.theme, x, y);
+        else if (tile === '=') this.drawPlatform(level.theme, x, y);
         else if (tile === '^') this.drawSpikes(level.theme, x, y);
         else this.drawPit(level.theme, x, y);
       }
     }
   }
 
-  private drawSolidTile(theme: Theme, x: number, y: number, platform: boolean): void {
+  private drawBlock(theme: Theme, x: number, y: number): void {
     const palette = PALETTES[theme];
     const px = x * TILE_SIZE;
     const py = y * TILE_SIZE;
-    this.context.fillStyle = platform ? palette.platform : palette.ground;
+    this.context.fillStyle = palette.tileDark;
     this.context.fillRect(px, py, TILE_SIZE, TILE_SIZE);
-    this.context.fillStyle = platform ? palette.groundLight : palette.groundLight;
-    this.context.fillRect(px, py, TILE_SIZE, 5);
-    this.context.fillStyle = palette.groundDark;
-    this.context.fillRect(px, py + TILE_SIZE - 5, TILE_SIZE, 5);
-    this.context.strokeStyle = palette.groundDark;
+    this.context.fillStyle = palette.tile;
+    this.context.fillRect(px + 2, py + 2, 28, 28);
+    this.context.fillStyle = palette.tileLight;
+    this.context.fillRect(px + 3, py + 3, 26, 3);
+    this.context.fillRect(px + 3, py + 3, 3, 26);
+    this.context.fillStyle = palette.tileInset;
+    this.context.fillRect(px + 7, py + 7, 18, 18);
+    this.context.fillStyle = palette.tile;
+    this.context.fillRect(px + 9, py + 9, 14, 14);
+    this.context.fillStyle = palette.tileLight;
+    this.context.fillRect(px + 4, py + 4, 3, 3);
+    this.context.fillRect(px + 25, py + 4, 3, 3);
+    this.context.fillRect(px + 4, py + 25, 3, 3);
+    this.context.fillRect(px + 25, py + 25, 3, 3);
+    this.context.strokeStyle = palette.tileDark;
     this.context.lineWidth = 2;
     this.context.beginPath();
-    this.context.moveTo(px, py + 16);
-    this.context.lineTo(px + TILE_SIZE, py + 16);
-    this.context.moveTo(px + (x % 2 ? 10 : 22), py + 5);
-    this.context.lineTo(px + (x % 2 ? 10 : 22), py + 16);
+    if ((x + y) % 2 === 0) {
+      this.context.moveTo(px + 11, py + 11);
+      this.context.lineTo(px + 20, py + 11);
+      this.context.lineTo(px + 20, py + 20);
+      this.context.lineTo(px + 14, py + 20);
+    } else {
+      this.context.moveTo(px + 20, py + 11);
+      this.context.lineTo(px + 11, py + 11);
+      this.context.lineTo(px + 11, py + 20);
+      this.context.lineTo(px + 18, py + 20);
+    }
     this.context.stroke();
+  }
+
+  private drawPlatform(theme: Theme, x: number, y: number): void {
+    const palette = PALETTES[theme];
+    const px = x * TILE_SIZE;
+    const py = y * TILE_SIZE;
+    this.context.fillStyle = palette.metalDark;
+    this.context.fillRect(px, py + 5, TILE_SIZE, 25);
+    this.context.fillStyle = palette.metal;
+    this.context.fillRect(px, py, TILE_SIZE, 7);
+    this.context.fillStyle = '#d7d7d7';
+    this.context.fillRect(px, py, TILE_SIZE, 2);
+    this.context.fillStyle = palette.hazard;
+    this.context.fillRect(px + 3, py + 7, 26, 2);
+    this.context.fillStyle = palette.metalDark;
+    this.context.fillRect(px + 4, py + 10, 3, 20);
+    this.context.fillRect(px + 25, py + 10, 3, 20);
   }
 
   private drawSpikes(theme: Theme, x: number, y: number): void {
     const palette = PALETTES[theme];
     const px = x * TILE_SIZE;
     const py = y * TILE_SIZE;
+    this.context.fillStyle = '#090909';
+    this.context.fillRect(px, py + 24, TILE_SIZE, 8);
     this.context.fillStyle = palette.hazard;
     for (let spike = 0; spike < 4; spike += 1) {
       const left = px + spike * 8;
@@ -259,32 +316,31 @@ export class Renderer {
     const palette = PALETTES[theme];
     const px = x * TILE_SIZE;
     const py = y * TILE_SIZE;
-    this.context.fillStyle = theme === 'missile' ? '#7d2638' : palette.hazard;
+    this.context.fillStyle = '#050505';
     this.context.fillRect(px, py, TILE_SIZE, TILE_SIZE);
-    this.context.strokeStyle = theme === 'missile' ? '#ff9b71' : '#b4e3b0';
-    this.context.lineWidth = 3;
-    this.context.beginPath();
-    this.context.moveTo(px, py + 10);
-    this.context.quadraticCurveTo(px + 8, py + 2, px + 16, py + 10);
-    this.context.quadraticCurveTo(px + 24, py + 18, px + 32, py + 10);
-    this.context.stroke();
+    this.context.fillStyle = palette.hazard;
+    this.context.fillRect(px, py + 22, TILE_SIZE, 10);
+    this.context.fillStyle = '#ffb14a';
+    for (let stripe = 0; stripe < 4; stripe += 1) this.context.fillRect(px + stripe * 8, py + 22, 4, 3);
   }
 
   private drawExit(level: LevelDefinition, unlocked: boolean): void {
+    const palette = PALETTES[level.theme];
     const x = level.exit.x * TILE_SIZE;
     const y = level.exit.y * TILE_SIZE;
     const width = level.exit.width * TILE_SIZE;
     const height = level.exit.height * TILE_SIZE;
-    this.context.fillStyle = '#20242d';
+    this.context.fillStyle = palette.metalDark;
     this.context.fillRect(x - 5, y - 5, width + 10, height + 5);
-    this.context.fillStyle = unlocked ? '#65d68a' : '#d36b62';
+    this.context.fillStyle = palette.metal;
     this.context.fillRect(x, y, width, height);
-    this.context.fillStyle = '#263238';
+    this.context.fillStyle = '#080b10';
     this.context.fillRect(x + 7, y + 8, width - 14, height - 8);
-    this.context.fillStyle = unlocked ? '#b8f5c9' : '#f4b0a4';
+    this.context.fillStyle = unlocked ? '#65d68a' : '#d36b62';
     this.context.fillRect(x + width / 2 - 3, y + height / 2, 6, 6);
-    this.context.font = 'bold 12px monospace';
+    this.context.font = 'bold 10px monospace';
     this.context.textAlign = 'center';
+    this.context.fillStyle = unlocked ? '#b8f5c9' : '#f4b0a4';
     this.context.fillText(unlocked ? 'SORTIE' : 'VERROUILLÉ', x + width / 2, y - 12);
   }
 
@@ -292,89 +348,64 @@ export class Renderer {
     for (const gem of state.remainingGems) {
       const x = gem.x * TILE_SIZE;
       const y = gem.y * TILE_SIZE;
-      this.context.save();
-      this.context.shadowColor = '#fff2a8';
-      this.context.shadowBlur = 12;
-      this.context.fillStyle = '#fff080';
+      this.context.fillStyle = '#6b2d0b';
       this.context.beginPath();
-      this.context.moveTo(x, y - 11);
-      this.context.lineTo(x + 10, y);
-      this.context.lineTo(x, y + 11);
-      this.context.lineTo(x - 10, y);
+      this.context.moveTo(x, y - 12);
+      this.context.lineTo(x + 11, y);
+      this.context.lineTo(x, y + 12);
+      this.context.lineTo(x - 11, y);
       this.context.closePath();
       this.context.fill();
-      this.context.restore();
-      this.context.fillStyle = '#ffffff';
+      this.context.fillStyle = '#ff9f1c';
       this.context.beginPath();
-      this.context.moveTo(x, y - 7);
-      this.context.lineTo(x + 5, y - 1);
-      this.context.lineTo(x, y + 2);
-      this.context.lineTo(x - 5, y - 1);
+      this.context.moveTo(x, y - 9);
+      this.context.lineTo(x + 8, y);
+      this.context.lineTo(x, y + 9);
+      this.context.lineTo(x - 8, y);
       this.context.closePath();
       this.context.fill();
+      this.context.fillStyle = '#fff0a0';
+      this.context.fillRect(x - 2, y - 6, 4, 5);
     }
   }
 
   private drawEnemies(state: GameState): void {
+    const palette = enemyPalette(state.theme);
     for (const enemy of state.enemies) {
       if (!enemy.alive) continue;
-      const x = enemy.x * TILE_SIZE;
-      const y = enemy.y * TILE_SIZE;
-      const width = ENEMY_WIDTH * TILE_SIZE;
-      const height = ENEMY_HEIGHT * TILE_SIZE;
-      const color = state.theme === 'amazon' ? '#8bc34a' : state.theme === 'egypt' ? '#b58ac2' : state.theme === 'castle' ? '#b0b4c4' : '#ef6461';
-      this.context.fillStyle = color;
+      const centerX = (enemy.x + ENEMY_WIDTH / 2) * TILE_SIZE;
+      const bottom = (enemy.y + ENEMY_HEIGHT) * TILE_SIZE;
+      this.context.save();
+      const spriteHeight = ENEMY_SPRITE.length * ENEMY_SCALE;
+      this.context.translate(centerX, bottom - spriteHeight);
+      this.context.scale(enemy.direction, 1);
+      drawPixelSprite(this.context, ENEMY_SPRITE, palette, -10 * ENEMY_SCALE / 2, 0, ENEMY_SCALE);
       if (state.theme === 'missile') {
-        this.context.fillRect(x + 3, y + 8, width - 6, height - 12);
-        this.context.fillRect(x - 5, y + 12, 8, 5);
-        this.context.fillRect(x + width - 3, y + 12, 8, 5);
-      } else {
-        this.context.beginPath();
-        this.context.arc(x + width / 2, y + height / 2, width / 2, 0, Math.PI * 2);
-        this.context.fill();
+        this.context.fillStyle = '#a7b0b5';
+        this.context.fillRect(-4, -10, 8, 10);
+        this.context.fillStyle = '#ef6461';
+        this.context.fillRect(-6, -14, 12, 5);
       }
-      this.context.fillStyle = '#151821';
-      this.context.fillRect(x + 7, y + 8, 5, 5);
-      this.context.fillRect(x + width - 12, y + 8, 5, 5);
+      this.context.restore();
     }
   }
 
   private drawPlayer(state: GameState): void {
     const player = state.player;
-    const width = PLAYER_WIDTH * TILE_SIZE;
-    const x = player.x * TILE_SIZE;
-    const y = player.y * TILE_SIZE;
-    const step = player.onGround ? Math.sin(state.elapsed * 18) * 3 : 0;
+    const centerX = (player.x + PLAYER_WIDTH / 2) * TILE_SIZE;
+    const bottom = (player.y + PLAYER_HEIGHT) * TILE_SIZE;
+    const bob = player.onGround && Math.abs(player.vx) > 0 ? Math.round(Math.sin(state.elapsed * 18)) : 0;
     this.context.save();
-    this.context.translate(x + width / 2, y);
+    const spriteHeight = RICK_SPRITE.length * RICK_SCALE;
+    this.context.translate(centerX, bottom - spriteHeight + bob);
     this.context.scale(player.facing, 1);
-    this.context.translate(-width / 2, 0);
-    this.context.fillStyle = '#3b2a20';
-    this.context.fillRect(3, 0, width - 6, 7);
-    this.context.fillRect(7, -5, width - 14, 6);
-    this.context.fillStyle = '#e6b88a';
-    this.context.fillRect(6, 7, width - 12, 10);
-    this.context.fillStyle = '#202536';
-    this.context.fillRect(width - 10, 10, 3, 3);
-    this.context.fillStyle = '#d65b45';
-    this.context.fillRect(4, 17, width - 8, 13);
-    this.context.fillStyle = '#e6b88a';
-    this.context.fillRect(0, 18 + step, 5, 12);
-    this.context.fillRect(width - 5, 18 - step, 5, 12);
-    this.context.fillStyle = '#293b67';
-    this.context.fillRect(5, 30, 7, 10 + step);
-    this.context.fillRect(width - 12, 30 - step, 7, 10 - step);
-    this.context.fillStyle = '#171a24';
-    this.context.fillRect(3, 39 + step, 10, 4);
-    this.context.fillRect(width - 13, 39 - step, 10, 4);
+    drawPixelSprite(this.context, RICK_SPRITE, RICK_PALETTE, -12 * RICK_SCALE / 2, 0, RICK_SCALE);
+    this.context.fillStyle = '#151a20';
+    this.context.fillRect(10, 29, 14, 6);
+    this.context.fillStyle = RICK_PALETTE.G;
+    this.context.fillRect(11, 29, 13, 4);
+    this.context.fillStyle = '#6e4a2c';
+    this.context.fillRect(10, 33, 5, 7);
     this.context.restore();
-  }
-
-  private drawVignette(): void {
-    const gradient = this.context.createRadialGradient(VIEW_WIDTH / 2, VIEW_HEIGHT / 2, 180, VIEW_WIDTH / 2, VIEW_HEIGHT / 2, 650);
-    gradient.addColorStop(0, 'rgba(0,0,0,0)');
-    gradient.addColorStop(1, 'rgba(5,8,18,0.35)');
-    this.context.fillStyle = gradient;
-    this.context.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
   }
 }
