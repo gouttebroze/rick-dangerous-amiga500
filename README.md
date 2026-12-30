@@ -1,5 +1,32 @@
 # Rick Dangerous · Amiga 500
 
+## Présentation de ce jeu culte, où le joueur incarne un **chasseur de nazis** nommé **Rick Dangerous**
+
+**Rick Dangerous** est un jeu vidéo développé par **Core Design** et édité par **Rainbird Software** en **1989**. 
+
+Premier jeu original et premier succès de Core Design, Rick Dangerous est sorti sur **Amiga 500, Amstrad CPC, Atari ST, Commodore 64, DOS et ZX Spectrum**. Le jeu a acquis un statut culte et de nombreuses versions amateurs, portages, clones et remakes, (tel que cette modeste version) ont vu le jour par la suite.
+
+- **Genre**: Jeu de Plates-Formes / "Die and retry" 
+- **Nom / pseudo du hero**: Rick Dangerous 
+- **Profession**: chasseur de nazis
+- **Caractéristique**: jeu reconnue pour sa difficulté
+
+C'est un jeu de plates-formes au graphisme « cartoon » dans lequel le joueur incarne Rick Dangerous, une sorte d'Indiana Jones à la recherche de la tribu perdue des Goolus en Amazonie. Mais son avion s'écrase, et c'est là que le jeu commence. L'action se passe en 1945.
+
+Une réinterprétation de jeu de plateforme écrite en **TypeScript**, avec **Vite** et **Canvas**. Le moteur de jeu est indépendant du DOM et peut être testé isolément.
+
+## Système de jeu
+
+Rick Dangerous, chasseur de nazis, progresse dans des lieux divers (caverne, pyramide égyptienne, château médiéval occupé par des Nazis…) dont il doit déjouer les pièges. Les contrôles sont simples : la direction haut permet de sauter ou de grimper, bas de se baisser et diagonale-bas de ramper.
+
+Le bouton associé à une direction permet d’utiliser l’arsenal de Rick en maintenant "contrôle" appuyé en même temps : haut pour tirer une balle, bas pour poser une bombe et gauche ou droite pour frapper avec un bâton (ce qui a pour effet de paralyser ses ennemis un bref instant).
+
+Une caractéristique universellement reconnue par les fans du jeu est sa difficulté. En effet, les niveaux fourmillent de pièges souvent dissimulés ou pratiquement impossibles à éviter (herses s’abattant sans prévenir, pics cachés par le scrolling vertical, flèches empoisonnées jaillissant d’un seul coup…). De plus, il n'y a qu'une quantité très limitée de vies, et lorsque toutes celles-ci sont épuisées le joueur doit recommencer le niveau depuis le début. De même, la quantité de bombes et de balles dont dispose Rick diminue très vite. On récupère des munitions dans des caisses. Le personnage réapparaît donc après chaque mort normalement au dernier checkpoint.
+
+La progression oblige non seulement à avoir de bons réflexes, mais aussi à procéder par essai/erreur jusqu’à connaître par cœur la disposition des pièges du niveau.
+
+## Réinterprétation codée en TypeScript
+
 Une réinterprétation de jeu de plateforme écrite en **TypeScript**, avec **Vite** et **Canvas**. Le moteur de jeu est indépendant du DOM et peut être testé isolément.
 
 ## Fonctionnalités
